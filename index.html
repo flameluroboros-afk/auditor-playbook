@@ -1,0 +1,519 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>El Playbook del Auditor: Pasivo y Patrimonio</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        /* Requisito Estricto: Estilos del Contenedor de Gráficos */
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 600px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 30vh;
+            max-height: 350px;
+        }
+        @media (min-width: 768px) {
+            .chart-container {
+                height: 350px;
+            }
+        }
+        
+        /* Animaciones UI */
+        .fade-in { animation: fadeIn 0.4s ease-in-out; }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .tab-active { border-bottom: 4px solid #0f766e; color: #0f766e; font-weight: bold; }
+        .tab-inactive { color: #6b7280; border-bottom: 4px solid transparent; }
+        .tab-inactive:hover { color: #374151; border-bottom: 4px solid #d1d5db; }
+        
+        .card-hover:hover { transform: translateY(-5px); box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1); transition: all 0.3s; }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans min-h-screen flex flex-col">
+
+    <!-- Chosen Palette: Slate (Backgrounds/Text), Teal (Primary Accents), Navy (Secondary Data), Emerald/Red (Status/Risk) -->
+    <!-- Application Structure Plan: The SPA is structured as a "Digital Playbook" with a top-level tab navigation dividing the content into logical auditor workflows: 1. Dashboard (Overview & Risk Profiling), 2. Pasivos (Interactive list-to-detail view focusing on the risk of understatement), 3. Patrimonio (Card-based "Blueprint" focusing on authorization/rights, mirroring the provided image), and 4. Casos Prácticos (Interactive reveal cards for applied learning). This task-oriented architecture allows users to quickly isolate the specific component they are auditing or studying, rather than scrolling through a linear text document. -->
+    <!-- Visualization & Content Choices: 1. Overview -> Goal: Compare risk profiles -> Viz: Radar Chart (Chart.js) -> Interaction: Hover tooltips -> Justification: Shows visually how Pasivos focus on Integrity while Patrimonio focuses on Existence. 2. Pasivos -> Goal: Organize specific accounts -> Viz: List with detail panel -> Interaction: Click list item to update details -> Justification: Avoids overwhelming text; allows focused reading on procedures per account. 3. Patrimonio -> Goal: Inform on objectives -> Viz: CSS Grid Cards -> Interaction: CSS Hover/Click reveal -> Justification: Directly translates the "Financial Blueprint" image into an interactive digital format. NO SVG used, relying on Unicode and Tailwind. -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+
+    <header class="bg-slate-900 text-white shadow-md z-10 relative">
+        <div class="max-w-7xl mx-auto px-4 py-6 sm:px-6 lg:px-8 flex items-center justify-between">
+            <div>
+                <h1 class="text-3xl font-bold tracking-tight text-teal-400">El Playbook del Auditor</h1>
+                <p class="text-sm mt-1 text-slate-300">Guía Definitiva: Examen de Pasivo y Patrimonio</p>
+            </div>
+            <div class="text-4xl">📘</div>
+        </div>
+        
+        <nav class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-2 flex overflow-x-auto space-x-6 border-b border-slate-700">
+            <button onclick="switchTab('dashboard')" id="btn-dashboard" class="tab-active pb-3 px-2 text-sm uppercase tracking-wide whitespace-nowrap focus:outline-none transition-colors">📊 Visión General</button>
+            <button onclick="switchTab('pasivos')" id="btn-pasivos" class="tab-inactive pb-3 px-2 text-sm uppercase tracking-wide whitespace-nowrap text-slate-300 focus:outline-none transition-colors">🏢 Auditoría de Pasivos</button>
+            <button onclick="switchTab('patrimonio')" id="btn-patrimonio" class="tab-inactive pb-3 px-2 text-sm uppercase tracking-wide whitespace-nowrap text-slate-300 focus:outline-none transition-colors">⚖️ Auditoría de Patrimonio</button>
+            <button onclick="switchTab('casos')" id="btn-casos" class="tab-inactive pb-3 px-2 text-sm uppercase tracking-wide whitespace-nowrap text-slate-300 focus:outline-none transition-colors">💡 Casos Prácticos</button>
+        </nav>
+    </header>
+
+    <main class="flex-grow max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-8">
+        
+        <section id="sec-dashboard" class="fade-in block">
+            <div class="bg-white rounded-xl shadow-sm p-6 mb-8 border border-slate-200">
+                <h2 class="text-2xl font-bold text-slate-800 mb-4 flex items-center"><span>🧭</span> <span class="ml-2">El Enfoque del Auditor</span></h2>
+                <p class="text-slate-600 mb-6 leading-relaxed">
+                    Esta sección inicial establece el marco mental indispensable para la auditoría. Mientras que el pasivo representa las fuentes de financiamiento externas (obligaciones con terceros), el patrimonio constituye las fuentes internas (aportes y resultados). <strong>La regla de oro cambia drásticamente:</strong> en pasivos, el auditor desconfía de la integridad buscando deudas ocultas; en patrimonio, confía en la existencia y la autorización legal documentada. Explora los gráficos para entender el perfil de riesgo.
+                </p>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-8 items-center">
+                    <div>
+                        <div class="chart-container">
+                            <canvas id="riskChart"></canvas>
+                        </div>
+                        <p class="text-center text-sm text-slate-500 mt-4 italic">Fig 1: Nivel de atención del auditor según el objetivo de revisión.</p>
+                    </div>
+                    
+                    <div class="space-y-6">
+                        <div class="bg-red-50 border-l-4 border-red-500 p-4 rounded-r-lg">
+                            <h3 class="text-lg font-bold text-red-800 flex items-center"><span>🚨</span> <span class="ml-2">Riesgo Crítico en Pasivos</span></h3>
+                            <p class="text-red-700 mt-2 text-sm">
+                                <strong>La Subestimación.</strong> Las empresas tienen incentivos para no registrar pasivos y mostrar mejor liquidez. El objetivo principal es la <strong>Integridad</strong>: buscar activamente "lo que falta por registrar" (pasivos omitidos).
+                            </p>
+                        </div>
+                        
+                        <div class="bg-teal-50 border-l-4 border-teal-600 p-4 rounded-r-lg">
+                            <h3 class="text-lg font-bold text-teal-800 flex items-center"><span>📜</span> <span class="ml-2">Riesgo Crítico en Patrimonio</span></h3>
+                            <p class="text-teal-700 mt-2 text-sm">
+                                <strong>Falta de Autorización.</strong> El enfoque no es buscar cosas ocultas, sino verificar la <strong>Existencia y Derechos</strong>. Ningún movimiento es válido sin el respaldo de un acta de accionistas o estatuto legal.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="sec-pasivos" class="fade-in hidden">
+            <div class="mb-6">
+                <h2 class="text-2xl font-bold text-slate-800">Auditoría de Pasivos: Buscando lo Oculto</h2>
+                <p class="text-slate-600 mt-2 leading-relaxed">
+                    En esta sección, detallamos los procedimientos específicos para cada tipo de obligación externa. Selecciona una cuenta en el panel izquierdo para revelar su naturaleza, los procedimientos de auditoría clave y las normativas aplicables (como la NIC 37). El objetivo interactivo es comprender cómo el auditor mitiga el riesgo de subestimación en cada área financiera.
+                </p>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <div class="lg:col-span-1 bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+                    <div class="p-4 bg-slate-100 border-b border-slate-200 font-bold text-slate-700">Cuentas Específicas</div>
+                    <ul class="divide-y divide-slate-100" id="pasivos-list">
+                    </ul>
+                </div>
+                
+                <div class="lg:col-span-2 bg-white rounded-xl shadow-sm border border-slate-200 p-6 md:p-8 min-h-[400px]" id="pasivos-detail">
+                    <div class="h-full flex flex-col justify-center items-center text-slate-400 text-center">
+                        <span class="text-5xl mb-4">👈</span>
+                        <p class="text-lg">Selecciona una cuenta del panel lateral para explorar los procedimientos de auditoría y riesgos asociados.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="sec-patrimonio" class="fade-in hidden">
+            <div class="mb-8">
+                <h2 class="text-2xl font-bold text-slate-800">The Financial Blueprint: Derechos y Distribución</h2>
+                <p class="text-slate-600 mt-2 leading-relaxed">
+                    Esta vista digital replica y expande el "Blueprint" del auditor para el Patrimonio. Aquí verificamos que la estructura interna refleje fielmente los derechos de los propietarios. Haz clic en cada bloque fundamental (Capital, Reservas, Resultados, Revaluación) para examinar sus objetivos normativos y los procedimientos de auditoría requeridos para asegurar el cumplimiento estatutario y legal.
+                </p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6" id="patrimonio-grid">
+            </div>
+            
+            <div class="mt-6 bg-blue-50 border border-blue-200 rounded-xl p-6">
+                 <h3 class="text-lg font-bold text-blue-800 flex items-center mb-3"><span>🏢</span> <span class="ml-2">Excedente de Revaluación (NIC 16)</span></h3>
+                 <p class="text-blue-900 text-sm mb-4">Aumento del patrimonio por la tasación al alza de un activo fijo (ej. un edificio). Requiere atención especial.</p>
+                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 text-sm">
+                    <div class="bg-white p-3 rounded shadow-sm border border-blue-100"><strong>1. Revisión del Perito:</strong> Evaluar competencia y objetividad del tasador independiente.</div>
+                    <div class="bg-white p-3 rounded shadow-sm border border-blue-100"><strong>2. Tratamiento:</strong> Asegurar registro en Patrimonio, NO como ingreso en Resultados.</div>
+                    <div class="bg-white p-3 rounded shadow-sm border border-blue-100"><strong>3. Impacto Futuro:</strong> Verificar ajuste de depreciación futura en base al nuevo valor.</div>
+                 </div>
+            </div>
+        </section>
+
+        <section id="sec-casos" class="fade-in hidden">
+            <div class="mb-8">
+                <h2 class="text-2xl font-bold text-slate-800">Simulador de Casos Prácticos</h2>
+                <p class="text-slate-600 mt-2 leading-relaxed">
+                    Pon a prueba tus conocimientos. En esta sección encontrarás escenarios reales que un auditor enfrenta en el campo. Lee cada situación, analiza mentalmente las implicaciones contables y de riesgo, y luego interactúa con el botón para revelar el hallazgo del auditor, el papel de trabajo sugerido y el ajuste necesario.
+                </p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6" id="casos-container">
+            </div>
+        </section>
+        
+    </main>
+
+    <footer class="bg-slate-900 text-slate-400 py-6 text-center text-sm border-t border-slate-800">
+        <div class="max-w-7xl mx-auto px-4">
+            <p>La combinación de procedimientos de cumplimiento y sustantivos permite obtener evidencia suficiente para concluir la razonabilidad financiera.</p>
+        </div>
+    </footer>
+
+    <script>
+        const THEME = {
+            teal: '#0f766e',
+            slateNav: '#1e293b',
+            slateText: '#334155'
+        };
+
+        const pasivosData = [
+            {
+                id: 'obligaciones',
+                icon: '🏦',
+                title: 'Obligaciones Financieras',
+                nature: 'Préstamos bancarios, sobregiros, contratos de arrendamiento financiero (leasings).',
+                procedures: [
+                    '<strong>Circularización (Confirmación Externa):</strong> Envío de cartas a los bancos para confirmar saldos, tasas y garantías.',
+                    '<strong>Análisis de Covenants:</strong> Revisión minuciosa de contratos. El incumplimiento de ratios financieros puede hacer exigible la deuda a corto plazo de inmediato.',
+                    '<strong>Recálculo:</strong> Verificación matemática de los intereses devengados por pagar.'
+                ],
+                risk: 'Incumplimiento de covenants que acelere el vencimiento de la deuda, afectando el capital de trabajo.'
+            },
+            {
+                id: 'proveedores',
+                icon: '📦',
+                title: 'Proveedores (Cuentas por Pagar)',
+                nature: 'Obligaciones derivadas de la compra de bienes o servicios en la operación normal del negocio.',
+                procedures: [
+                    '<strong>Prueba de Corte (Cut-off):</strong> Revisar las últimas compras del año y las primeras del año siguiente. Asegurar que mercancía recibida a fin de año tenga su pasivo provisionado.',
+                    '<strong>Búsqueda de Pasivos Omitidos:</strong> Revisar desembolsos realizados en enero/febrero para detectar si pagaron deudas correspondientes al año auditado no registradas.',
+                    '<strong>Revisión de Conciliaciones:</strong> Evaluar cuentas por pagar con estados de cuenta de proveedores.'
+                ],
+                risk: 'Ocultar facturas de fin de año para mostrar menores gastos y menor pasivo corriente.'
+            },
+            {
+                id: 'tributos',
+                icon: '⚖️',
+                title: 'Tributos y Remuneraciones',
+                nature: 'Obligaciones con el fisco (IVA, Renta) y con los trabajadores (sueldos, vacaciones, beneficios).',
+                procedures: [
+                    '<strong>Recálculos y Conciliación:</strong> Comparar bases imponibles de impuestos con registros y recalcular provisiones laborales (ej. vacaciones de cierre de ejercicio).',
+                    '<strong>Cumplimiento Legal:</strong> Verificar que los pagos se hagan dentro de las fechas de ley.',
+                    '<strong>Pasivos Actuariales:</strong> Revisar informes de actuarios independientes para beneficios a largo plazo.'
+                ],
+                risk: 'Contingencias, multas laborales o fiscales por malos cálculos o pagos atrasados.'
+            },
+            {
+                id: 'provisiones',
+                icon: '⚠️',
+                title: 'Provisiones y Contingencias',
+                nature: 'Pasivos con incertidumbre en cuantía o vencimiento (litigios, garantías). Guiado por la NIC 37.',
+                procedures: [
+                    '<strong>Cartas de Abogados:</strong> Solicitar a asesores legales informe sobre litigios y probabilidad de pérdida.',
+                    '<strong>Regla NIC 37 - Probable (>50%):</strong> Si la pérdida es probable y medible, se DEBE registrar el pasivo (Provisión).',
+                    '<strong>Regla NIC 37 - Posible (<50%):</strong> NO se registra pasivo, SOLO se revela en notas a los estados financieros.',
+                    '<strong>Evaluación de Hipótesis:</strong> Analizar razonabilidad en cálculo de provisiones por garantías.'
+                ],
+                risk: 'No registrar obligaciones probables o no revelar contingencias materiales, engañando al usuario de los estados.'
+            }
+        ];
+
+        const patrimonioData = [
+            {
+                title: 'Capital Social y Adicional',
+                objective: 'Existencia y Derechos',
+                procedures: [
+                    'Revisión de estatutos y actas de asamblea.',
+                    'Verificación de pago efectivo de aportes (rastreo a bancos).',
+                    'Recálculo de la prima de emisión (valor de suscripción vs. nominal).'
+                ]
+            },
+            {
+                title: 'Reservas',
+                objective: 'Cumplimiento Legal y Estatutario',
+                procedures: [
+                    'Recálculo de reservas legales (ej. porcentaje obligatorio legal sobre la utilidad neta respetando topes).',
+                    'Confirmación de aprobación de reservas voluntarias explícitamente por la junta directiva.'
+                ]
+            },
+            {
+                title: 'Resultados Acumulados',
+                objective: 'Exactitud y Presentación',
+                procedures: [
+                    'Conciliación matemática de saldos iniciales con el cierre anterior.',
+                    'Revisión del destino de utilidades (actas de dividendos y pago de pasivos).',
+                    'Verificación de ajustes por errores de periodos anteriores (NIC 8) aplicados directamente a esta cuenta.'
+                ]
+            }
+        ];
+
+        const casosData = [
+            {
+                area: 'Obligaciones Financieras',
+                pt: 'PT P-1',
+                scenario: 'El banco "X" confirma saldo de préstamo de $1,000,000 al 31/12. Al revisar el contrato, el auditor descubre que el ratio de liquidez (covenant) exigido era >1.5, pero la empresa cerró con 1.2.',
+                resolution: '<strong>Incumplimiento de Covenant.</strong> El banco puede exigir el pago inmediato. El auditor exige reclasificar la totalidad de la deuda a <strong>Pasivo Corriente</strong>, impactando significativamente la presentación de la liquidez de la empresa.'
+            },
+            {
+                area: 'Proveedores (Corte)',
+                pt: 'PT P-2',
+                scenario: 'Durante la prueba de corte, el auditor revisa guías de remisión y nota que mercadería por $50,000 entró al almacén el 30/12. La factura del proveedor llegó con fecha 28/12, pero contabilidad la registró el 05/01 del año siguiente.',
+                resolution: '<strong>Error de Cut-off.</strong> Existe un pasivo omitido al cierre. El auditor propone un asiento de ajuste para reconocer la compra/inventario y la <strong>Cuenta por Pagar ($50,000)</strong> en el año auditado (31/12).'
+            },
+            {
+                area: 'Contingencias (NIC 37)',
+                pt: 'PT P-3',
+                scenario: 'La empresa enfrenta una fuerte demanda laboral. Al recibir la carta de confirmación de los abogados internos, estos indican que es "posible" (probabilidad menor al 50%) que la empresa pierda y deba pagar $200,000.',
+                resolution: '<strong>Aplicación NIC 37.</strong> Como la pérdida no es "Probable", <strong>NO se debe registrar</strong> una provisión (pasivo). El auditor debe asegurar que no haya un registro contable, pero exigir que la contingencia se <strong>revele adecuadamente en las Notas</strong> a los EEFF.'
+            },
+            {
+                area: 'Capital Social',
+                pt: 'PT K-1',
+                scenario: 'Revisando actas, se nota un aumento de capital de $100k aprobado en asamblea el 15 de diciembre. Sin embargo, los extractos bancarios muestran que el socio transfirió el efectivo recién el 10 de febrero del año siguiente.',
+                resolution: '<strong>Capital No Pagado.</strong> Al 31 de diciembre, el dinero no existía. El auditor verifica que la cuenta por cobrar a socios se presente como una <strong>reducción del patrimonio</strong> en el Estado Financiero, y de ninguna manera como un Activo corriente.'
+            }
+        ];
+
+        let riskChartInstance = null;
+
+        function initApp() {
+            renderPasivosMenu();
+            renderPatrimonioCards();
+            renderCasos();
+            initCharts();
+            
+            // Set styles for active nav links dynamically on load
+            const currentTabBtn = document.getElementById('btn-dashboard');
+            currentTabBtn.classList.remove('tab-inactive', 'text-slate-300');
+            currentTabBtn.classList.add('tab-active', 'text-teal-600', 'border-teal-600');
+        }
+
+        function switchTab(tabId) {
+            // Hide all sections
+            ['dashboard', 'pasivos', 'patrimonio', 'casos'].forEach(id => {
+                document.getElementById(`sec-${id}`).classList.add('hidden');
+                
+                // Reset nav styles
+                const btn = document.getElementById(`btn-${id}`);
+                btn.className = "pb-3 px-2 text-sm uppercase tracking-wide whitespace-nowrap focus:outline-none transition-colors tab-inactive text-slate-400";
+            });
+
+            // Show selected section
+            document.getElementById(`sec-${tabId}`).classList.remove('hidden');
+            
+            // Update nav style
+            const activeBtn = document.getElementById(`btn-${tabId}`);
+            activeBtn.className = "pb-3 px-2 text-sm uppercase tracking-wide whitespace-nowrap focus:outline-none transition-colors tab-active text-teal-400 border-teal-400";
+
+            if (tabId === 'dashboard' && riskChartInstance) {
+                riskChartInstance.update();
+            }
+        }
+
+        function initCharts() {
+            const ctx = document.getElementById('riskChart').getContext('2d');
+            
+            riskChartInstance = new Chart(ctx, {
+                type: 'radar',
+                data: {
+                    labels: ['Integridad (Ocultamiento)', 'Existencia (Falsedad)', 'Exactitud / Valoración', 'Derechos / Autorización', 'Presentación / Revelación'],
+                    datasets: [
+                        {
+                            label: 'Riesgo en Pasivos',
+                            data: [95, 40, 80, 50, 70],
+                            backgroundColor: 'rgba(239, 68, 68, 0.2)',
+                            borderColor: 'rgba(239, 68, 68, 1)',
+                            pointBackgroundColor: 'rgba(239, 68, 68, 1)',
+                            borderWidth: 2
+                        },
+                        {
+                            label: 'Riesgo en Patrimonio',
+                            data: [30, 90, 60, 95, 80],
+                            backgroundColor: 'rgba(13, 148, 136, 0.2)',
+                            borderColor: 'rgba(13, 148, 136, 1)',
+                            pointBackgroundColor: 'rgba(13, 148, 136, 1)',
+                            borderWidth: 2
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        r: {
+                            angleLines: { color: 'rgba(0,0,0,0.1)' },
+                            grid: { color: 'rgba(0,0,0,0.1)' },
+                            pointLabels: {
+                                font: { size: 11, family: "'Inter', sans-serif" },
+                                color: '#475569'
+                            },
+                            ticks: { display: false, max: 100, min: 0 }
+                        }
+                    },
+                    plugins: {
+                        legend: { position: 'bottom', labels: { font: { family: "'Inter', sans-serif" } } },
+                        tooltip: {
+                            backgroundColor: 'rgba(15, 23, 42, 0.9)',
+                            padding: 12,
+                            titleFont: { size: 14 },
+                            bodyFont: { size: 13 },
+                            callbacks: {
+                                label: function(context) {
+                                    let text = context.dataset.label + ': Nivel ' + context.raw;
+                                    if(context.raw > 80) text += ' (Foco Crítico)';
+                                    return text;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        function renderPasivosMenu() {
+            const listContainer = document.getElementById('pasivos-list');
+            listContainer.innerHTML = '';
+
+            pasivosData.forEach((item, index) => {
+                const li = document.createElement('li');
+                li.className = 'cursor-pointer p-4 hover:bg-slate-50 transition-colors flex items-center group';
+                li.onclick = () => selectPasivo(index, li);
+                
+                li.innerHTML = `
+                    <span class="text-2xl mr-4 group-hover:scale-110 transition-transform">${item.icon}</span>
+                    <span class="font-medium text-slate-700 group-hover:text-teal-600 transition-colors">${item.title}</span>
+                    <span class="ml-auto text-slate-300 group-hover:text-teal-500">▶</span>
+                `;
+                listContainer.appendChild(li);
+            });
+        }
+
+        function selectPasivo(index, element) {
+            // Reset styles
+            const listItems = document.querySelectorAll('#pasivos-list li');
+            listItems.forEach(li => li.classList.remove('bg-teal-50', 'border-l-4', 'border-teal-500'));
+            
+            // Set active style
+            element.classList.add('bg-teal-50', 'border-l-4', 'border-teal-500');
+
+            const item = pasivosData[index];
+            const detailContainer = document.getElementById('pasivos-detail');
+            
+            const proceduresHtml = item.procedures.map(p => `<li class="mb-2 pl-6 relative"><span class="absolute left-0 top-1 text-teal-500 text-xs">■</span> ${p}</li>`).join('');
+
+            detailContainer.innerHTML = `
+                <div class="fade-in h-full flex flex-col">
+                    <div class="flex items-center mb-6">
+                        <span class="text-4xl mr-4">${item.icon}</span>
+                        <h3 class="text-2xl font-bold text-slate-800">${item.title}</h3>
+                    </div>
+                    
+                    <div class="bg-slate-50 p-4 rounded-lg border border-slate-100 mb-6">
+                        <h4 class="text-xs font-bold uppercase text-slate-400 tracking-wider mb-2">Naturaleza de la Cuenta</h4>
+                        <p class="text-slate-700">${item.nature}</p>
+                    </div>
+
+                    <div class="flex-grow">
+                        <h4 class="text-lg font-bold text-slate-800 border-b border-slate-200 pb-2 mb-4">Procedimientos de Auditoría Clave</h4>
+                        <ul class="text-slate-600 text-sm leading-relaxed">
+                            ${proceduresHtml}
+                        </ul>
+                    </div>
+
+                    <div class="mt-6 bg-red-50 p-4 rounded-lg border border-red-100">
+                        <h4 class="text-xs font-bold uppercase text-red-500 tracking-wider mb-1 flex items-center"><span>🎯</span> <span class="ml-1">Riesgo / Foco de Auditoría</span></h4>
+                        <p class="text-red-800 text-sm">${item.risk}</p>
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderPatrimonioCards() {
+            const container = document.getElementById('patrimonio-grid');
+            
+            patrimonioData.forEach(item => {
+                const proceduresHtml = item.procedures.map(p => `<li class="mb-2 pl-4 relative text-sm"><span class="absolute left-0 top-1.5 text-teal-400 text-[10px]">●</span>${p}</li>`).join('');
+                
+                const card = document.createElement('div');
+                card.className = 'bg-white rounded-xl shadow-md border border-slate-200 overflow-hidden card-hover flex flex-col h-full';
+                
+                card.innerHTML = `
+                    <div class="bg-teal-500 text-white p-4 text-center border-b-4 border-teal-700">
+                        <h3 class="font-bold text-lg leading-tight uppercase">${item.title}</h3>
+                    </div>
+                    <div class="p-5 flex-grow flex flex-col bg-slate-50">
+                        <div class="mb-4 bg-white p-3 border border-slate-200 rounded text-center shadow-sm">
+                            <p class="text-xs text-slate-500 uppercase tracking-wide font-bold">Objetivo Principal</p>
+                            <p class="text-slate-800 font-medium mt-1">${item.objective}</p>
+                        </div>
+                        <div class="flex-grow">
+                            <p class="text-xs text-slate-500 uppercase tracking-wide font-bold mb-3 border-b border-slate-200 pb-1">Procedimientos:</p>
+                            <ul class="text-slate-600">
+                                ${proceduresHtml}
+                            </ul>
+                        </div>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        function renderCasos() {
+            const container = document.getElementById('casos-container');
+            
+            casosData.forEach((caso, index) => {
+                const card = document.createElement('div');
+                card.className = 'bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden flex flex-col';
+                
+                card.innerHTML = `
+                    <div class="p-4 bg-slate-800 flex justify-between items-center text-white">
+                        <span class="font-bold text-teal-400 uppercase tracking-wider text-sm">${caso.area}</span>
+                        <span class="bg-slate-700 px-2 py-1 rounded text-xs font-mono">${caso.pt}</span>
+                    </div>
+                    <div class="p-6 flex-grow flex flex-col">
+                        <p class="text-slate-700 mb-6 italic leading-relaxed text-sm">"${caso.scenario}"</p>
+                        
+                        <div class="mt-auto">
+                            <button onclick="toggleResolution(${index})" id="btn-res-${index}" class="w-full bg-teal-50 hover:bg-teal-100 text-teal-700 font-medium py-2 px-4 rounded border border-teal-200 transition-colors flex justify-between items-center">
+                                <span>Ver Resolución del Auditor</span>
+                                <span>▼</span>
+                            </button>
+                            
+                            <div id="res-${index}" class="hidden mt-4 bg-emerald-50 border-l-4 border-emerald-500 p-4 rounded-r text-sm text-slate-800">
+                                ${caso.resolution}
+                            </div>
+                        </div>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        function toggleResolution(index) {
+            const resDiv = document.getElementById(`res-${index}`);
+            const btn = document.getElementById(`btn-res-${index}`);
+            
+            if (resDiv.classList.contains('hidden')) {
+                resDiv.classList.remove('hidden');
+                resDiv.classList.add('fade-in');
+                btn.innerHTML = '<span>Ocultar Resolución</span><span>▲</span>';
+                btn.classList.replace('bg-teal-50', 'bg-slate-100');
+                btn.classList.replace('text-teal-700', 'text-slate-600');
+                btn.classList.replace('border-teal-200', 'border-slate-300');
+            } else {
+                resDiv.classList.add('hidden');
+                resDiv.classList.remove('fade-in');
+                btn.innerHTML = '<span>Ver Resolución del Auditor</span><span>▼</span>';
+                btn.classList.replace('bg-slate-100', 'bg-teal-50');
+                btn.classList.replace('text-slate-600', 'text-teal-700');
+                btn.classList.replace('border-slate-300', 'border-teal-200');
+            }
+        }
+
+        window.onload = initApp;
+    </script>
+</body>
+</html>
